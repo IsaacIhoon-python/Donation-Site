@@ -1,21 +1,24 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowRight, Check, Lock, ShieldCheck } from "lucide-react";
+import { ArrowRight, Check, Lock, ShieldCheck, Sparkles } from "lucide-react";
 import {
-  calculateTotalCents,
-  formatUsd,
+  calculateTotalMinor,
+  CURRENCY_CONFIG,
+  formatMoney,
+  getImpactNote,
   GIVING_FUNDS,
-  MAX_GIFT_USD,
-  MIN_GIFT_USD,
-  PRESET_AMOUNTS,
+  type CurrencyCode,
   type FundId,
 } from "@/lib/funds";
 
 export default function GivingForm() {
   const [frequency, setFrequency] = useState<"one-time" | "monthly">("one-time");
+  const [currency, setCurrency] = useState<CurrencyCode>("USD");
   const [fundId, setFundId] = useState<FundId>("tithes-general");
-  const [selectedPreset, setSelectedPreset] = useState<number | null>(50);
+  const [selectedPreset, setSelectedPreset] = useState<number | null>(
+    CURRENCY_CONFIG.USD.defaultPreset
+  );
   const [customAmount, setCustomAmount] = useState("");
   const [coverFees, setCoverFees] = useState(false);
   const [donorName, setDonorName] = useState("");
@@ -24,16 +27,23 @@ export default function GivingForm() {
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  const amountDollars = selectedPreset ?? (Number(customAmount) || 0);
+  const cfg = CURRENCY_CONFIG[currency];
+  const amountMajor = selectedPreset ?? (Number(customAmount) || 0);
   const isValidAmount =
-    Number.isFinite(amountDollars) &&
-    amountDollars >= MIN_GIFT_USD &&
-    amountDollars <= MAX_GIFT_USD;
+    Number.isFinite(amountMajor) && amountMajor >= cfg.min && amountMajor <= cfg.max;
 
-  const baseCents = isValidAmount ? Math.round(amountDollars * 100) : 0;
-  const totalCents = isValidAmount ? calculateTotalCents(amountDollars, coverFees) : 0;
-  const feeCents = Math.max(0, totalCents - baseCents);
+  const baseMinor = isValidAmount ? Math.round(amountMajor * 100) : 0;
+  const totalMinor = isValidAmount ? calculateTotalMinor(amountMajor, currency, coverFees) : 0;
+  const feeMinor = Math.max(0, totalMinor - baseMinor);
   const activeFund = GIVING_FUNDS.find((f) => f.id === fundId) ?? GIVING_FUNDS[0];
+  const impactNote = isValidAmount ? getImpactNote(amountMajor, currency, fundId) : "";
+
+  const handleCurrencyChange = (nextCurrency: CurrencyCode) => {
+    setCurrency(nextCurrency);
+    setSelectedPreset(CURRENCY_CONFIG[nextCurrency].defaultPreset);
+    setCustomAmount("");
+    setError("");
+  };
 
   const handlePresetClick = (amt: number) => {
     setSelectedPreset(amt);
@@ -52,7 +62,9 @@ export default function GivingForm() {
     setError("");
 
     if (!isValidAmount) {
-      setError(`Please enter a gift amount between $${MIN_GIFT_USD} and $${MAX_GIFT_USD.toLocaleString()}.`);
+      setError(
+        `Please enter a gift amount between ${cfg.symbol}${cfg.min.toLocaleString()} and ${cfg.symbol}${cfg.max.toLocaleString()}.`
+      );
       return;
     }
 
@@ -69,7 +81,8 @@ export default function GivingForm() {
         body: JSON.stringify({
           fundId,
           frequency,
-          amount: amountDollars,
+          currency,
+          amount: amountMajor,
           coverFees,
           donorName: donorName.trim(),
           donorEmail: donorEmail.trim(),
@@ -94,8 +107,25 @@ export default function GivingForm() {
   return (
     <form className="giving-card" onSubmit={handleSubmit} noValidate>
       <div className="giving-card-head">
-        <span className="giving-kicker">Online Giving</span>
-        <h2>Make a Gift</h2>
+        <div className="giving-head-row">
+          <div>
+            <span className="giving-kicker">Online Giving</span>
+            <h2>Make a Gift</h2>
+          </div>
+          <div className="currency-toggle" role="group" aria-label="Currency">
+            {(["USD", "NGN"] as const).map((code) => (
+              <button
+                key={code}
+                type="button"
+                className={currency === code ? "active" : ""}
+                aria-pressed={currency === code}
+                onClick={() => handleCurrencyChange(code)}
+              >
+                {code}
+              </button>
+            ))}
+          </div>
+        </div>
         <p className="giving-sub">
           Stripe Test Mode demo — no real cards are charged.
         </p>
@@ -140,9 +170,9 @@ export default function GivingForm() {
 
       {/* Amount presets */}
       <div className="field">
-        <label htmlFor="custom-amount">Gift Amount (USD)</label>
+        <label htmlFor="custom-amount">Gift Amount ({cfg.label})</label>
         <div className="amount-grid" role="group" aria-label="Preset gift amounts">
-          {PRESET_AMOUNTS.map((amt) => (
+          {cfg.presets.map((amt) => (
             <button
               key={amt}
               type="button"
@@ -150,17 +180,18 @@ export default function GivingForm() {
               aria-pressed={selectedPreset === amt}
               onClick={() => handlePresetClick(amt)}
             >
-              ${amt}
+              {cfg.symbol}
+              {amt.toLocaleString()}
             </button>
           ))}
           <div className={`custom-amount-wrap${selectedPreset === null && customAmount ? " active" : ""}`}>
-            <span aria-hidden="true">$</span>
+            <span aria-hidden="true">{cfg.symbol}</span>
             <input
               id="custom-amount"
               type="number"
               inputMode="decimal"
-              min={MIN_GIFT_USD}
-              max={MAX_GIFT_USD}
+              min={cfg.min}
+              max={cfg.max}
               step="1"
               placeholder="Other"
               value={customAmount}
@@ -168,6 +199,12 @@ export default function GivingForm() {
             />
           </div>
         </div>
+        {impactNote && (
+          <p className="impact-hint">
+            <Sparkles size={13} aria-hidden="true" />
+            <span>{impactNote}</span>
+          </p>
+        )}
       </div>
 
       {/* Fee coverage */}
@@ -182,8 +219,13 @@ export default function GivingForm() {
           {coverFees && <Check size={13} strokeWidth={3} />}
         </span>
         <span className="fee-copy">
-          <strong>Add {isValidAmount ? formatUsd(calculateTotalCents(amountDollars, true) - baseCents) : "$0.00"}</strong>{" "}
-          to cover processing fees so 100% reaches the ministry.
+          <strong>
+            Add{" "}
+            {isValidAmount
+              ? formatMoney(calculateTotalMinor(amountMajor, currency, true) - baseMinor, currency)
+              : formatMoney(0, currency)}
+          </strong>{" "}
+          to cover estimated fees ({cfg.feeNote}) so 100% reaches the ministry.
         </span>
       </label>
 
@@ -231,14 +273,14 @@ export default function GivingForm() {
           <span className="summary-label">
             {frequency === "monthly" ? "Monthly Total" : "Total Gift"}
           </span>
-          {coverFees && feeCents > 0 && (
+          {coverFees && feeMinor > 0 && (
             <span className="summary-note">
-              Includes {formatUsd(feeCents)} fee coverage
+              Includes {formatMoney(feeMinor, currency)} fee coverage
             </span>
           )}
         </div>
         <strong className="summary-total">
-          {isValidAmount ? formatUsd(totalCents) : "$0.00"}
+          {isValidAmount ? formatMoney(totalMinor, currency) : formatMoney(0, currency)}
         </strong>
       </div>
 

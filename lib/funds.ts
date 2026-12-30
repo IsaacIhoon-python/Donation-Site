@@ -5,6 +5,8 @@ export type FundId =
   | "missions-outreach"
   | "sanctuary-building";
 
+export type CurrencyCode = "USD" | "NGN";
+
 export interface GivingFund {
   id: FundId;
   name: string;
@@ -51,29 +53,90 @@ export const GIVING_FUNDS: GivingFund[] = [
   },
 ];
 
-export const PRESET_AMOUNTS = [10, 25, 50, 100, 250] as const;
-
-export const MIN_GIFT_USD = 1;
-export const MAX_GIFT_USD = 50000;
+export const CURRENCY_CONFIG: Record<
+  CurrencyCode,
+  {
+    symbol: string;
+    label: string;
+    presets: readonly number[];
+    defaultPreset: number;
+    min: number;
+    max: number;
+    feeRate: number;
+    feeFixedMinor: number;
+    feeNote: string;
+  }
+> = {
+  USD: {
+    symbol: "$",
+    label: "USD ($)",
+    presets: [10, 25, 50, 100, 250],
+    defaultPreset: 50,
+    min: 1,
+    max: 50000,
+    feeRate: 0.029,
+    feeFixedMinor: 30,
+    feeNote: "2.9% + $0.30",
+  },
+  NGN: {
+    symbol: "₦",
+    label: "NGN (₦)",
+    presets: [5000, 10000, 25000, 50000, 100000],
+    defaultPreset: 25000,
+    min: 500,
+    max: 50000000,
+    feeRate: 0.015,
+    feeFixedMinor: 10000,
+    feeNote: "1.5% + ₦100",
+  },
+};
 
 export function getFundById(id: string): GivingFund | undefined {
   return GIVING_FUNDS.find((fund) => fund.id === id);
 }
 
-/**
- * Computes total charge in cents when a donor elects to cover standard Stripe
- * processing fees (2.9% + $0.30 USD). Uses the gross-up formula so the net
- * gift received by the congregation equals the chosen amount.
- */
-export function calculateTotalCents(amountDollars: number, coverFees: boolean): number {
-  const baseCents = Math.round(amountDollars * 100);
-  if (!coverFees) return baseCents;
-  return Math.ceil((baseCents + 30) / (1 - 0.029));
+export function isValidCurrency(code: string): code is CurrencyCode {
+  return code === "USD" || code === "NGN";
 }
 
-export function formatUsd(cents: number): string {
-  return new Intl.NumberFormat("en-US", {
+/**
+ * Computes total charge in minor currency units (cents / kobo) when a donor
+ * elects to cover processing fees via the gross-up formula.
+ */
+export function calculateTotalMinor(
+  amountMajor: number,
+  currency: CurrencyCode,
+  coverFees: boolean
+): number {
+  const baseMinor = Math.round(amountMajor * 100);
+  if (!coverFees) return baseMinor;
+  const { feeRate, feeFixedMinor } = CURRENCY_CONFIG[currency];
+  return Math.ceil((baseMinor + feeFixedMinor) / (1 - feeRate));
+}
+
+export function formatMoney(amountMinor: number, currency: CurrencyCode = "USD"): string {
+  return new Intl.NumberFormat(currency === "NGN" ? "en-NG" : "en-US", {
     style: "currency",
-    currency: "USD",
-  }).format(cents / 100);
+    currency,
+    maximumFractionDigits: currency === "NGN" && amountMinor % 100 === 0 ? 0 : 2,
+  }).format(amountMinor / 100);
+}
+
+/** Illustrative demo impact hint displayed beneath the selected amount. */
+export function getImpactNote(amountMajor: number, currency: CurrencyCode, fundId: FundId): string {
+  const usdEquivalent = currency === "NGN" ? amountMajor / 1500 : amountMajor;
+  if (usdEquivalent < 1) return "";
+  if (fundId === "community-benevolence") {
+    const boxes = Math.max(1, Math.floor(usdEquivalent / 25));
+    return `Illustrative impact: helps supply ~${boxes} family pantry ${boxes === 1 ? "box" : "boxes"}.`;
+  }
+  if (fundId === "youth-education") {
+    const kits = Math.max(1, Math.floor(usdEquivalent / 15));
+    return `Illustrative impact: helps equip ~${kits} student study ${kits === 1 ? "kit" : "kits"}.`;
+  }
+  if (fundId === "missions-outreach") {
+    const meals = Math.max(2, Math.floor(usdEquivalent / 5));
+    return `Illustrative impact: helps support ~${meals} community outreach meals.`;
+  }
+  return "Every gift is tracked by fund designation for clear stewardship reporting.";
 }

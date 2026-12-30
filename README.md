@@ -1,17 +1,18 @@
-# GraceBridge Giving
+# GraceBridge Giving *(Private Draft — Not Yet Published)*
 
 A church and community stewardship donation portal built with **Next.js 16**, **React 19**, **TypeScript**, and **Stripe Checkout** (test mode).
 
-> **Portfolio Demo Notice:** GraceBridge Giving is a demonstration project showcasing a calm, transparent online giving workflow using Stripe test mode. No real funds are charged.
+> **Status:** Held back as a private repository with Vercel deployments paused until you are ready to launch. No real funds are charged.
 
 ## Features
 
+- **Multi-Currency Support (`USD` & `NGN`)** — Realistic preset amounts, localized formatting, and server-validated fee gross-up math (`2.9% + $0.30` USD, `1.5% + ₦100` NGN estimate).
 - **Fund Designation** — Tithes & General Ministry, Community Benevolence, Youth & Education, Local & Global Outreach, and Sanctuary & Facility Care.
 - **One-Time & Monthly Giving** — Switches Stripe Checkout cleanly between `payment` and `subscription` modes.
-- **Fee Coverage Gross-Up** — Optional toggle calculates standard processing fees (`2.9% + $0.30 USD`) so the net gift received equals the donor's selected amount.
-- **Server-Validated Checkout (`/api/checkout`)** — Validates fund ID, frequency, email, and `$1–$50,000` amount bounds strictly on the server before creating a Stripe session.
-- **Verified Receipt Page (`/thank-you`)** — Retrieves non-sensitive gift confirmation details server-side via `/api/session` (and includes a clean preview fallback when no `STRIPE_SECRET_KEY` is configured locally).
-- **Editorial Warm Design** — Responsive sunlit alabaster, sanctuary green, and brass theme using `Newsreader` + `DM Sans` and optimized WebP imagery.
+- **Illustrative Impact Feedback** — Updates live as donors choose a fund and amount.
+- **Server-Validated Checkout (`/api/checkout`)** — Validates fund ID, currency, frequency, email, and amount bounds strictly on the server before creating a Stripe session.
+- **Signature-Verified Webhook (`/api/webhook`)** — Production-ready scaffold handling `checkout.session.completed`, `invoice.paid`, and `customer.subscription.deleted`.
+- **Printable Verified Receipt (`/thank-you`)** — Retrieves non-sensitive gift confirmation details server-side via `/api/session`, with clean print CSS (`@media print`) and local preview fallback.
 
 ## Local Setup
 
@@ -29,10 +30,11 @@ Open `http://localhost:3000`.
 ```env
 STRIPE_SECRET_KEY=sk_test_...
 NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_...
-NEXT_PUBLIC_SITE_URL=https://your-deployment.vercel.app
+STRIPE_WEBHOOK_SECRET=whsec_...
+NEXT_PUBLIC_SITE_URL=http://localhost:3000
 ```
 
-## Build
+## Verify Build
 
 ```bash
 npx tsc --noEmit

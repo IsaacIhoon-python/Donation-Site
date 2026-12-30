@@ -925,3 +925,101 @@ img {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Multi-currency toggle, impact note & print receipt */
+.giving-head-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.currency-toggle {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 2px;
+  background: var(--surface-alt);
+  flex-shrink: 0;
+}
+
+.currency-toggle button {
+  border: 0;
+  background: transparent;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.currency-toggle button.active {
+  background: var(--forest);
+  color: var(--ivory);
+}
+
+.impact-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 0;
+  font-size: 12.5px;
+  color: var(--forest);
+  font-weight: 500;
+}
+
+.impact-hint svg {
+  color: var(--brass);
+  flex-shrink: 0;
+}
+
+.receipt-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.btn-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 13px 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--forest);
+  font-size: 14.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.18s ease, background 0.18s ease;
+}
+
+.btn-outline:hover {
+  border-color: var(--forest);
+  background: var(--surface-alt);
+}
+
+@media (max-width: 520px) {
+  .receipt-actions {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  .receipt-page {
+    background: #ffffff;
+    padding: 0;
+    min-height: auto;
+  }
+  .receipt-card {
+    box-shadow: none;
+    border: 1px solid #d0d0d0;
+    width: 100%;
+  }
+}
+

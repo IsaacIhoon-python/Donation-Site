@@ -3,13 +3,13 @@
 import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { ArrowLeft, CheckCircle2, Info } from "lucide-react";
-import { formatUsd, getFundById } from "@/lib/funds";
+import { ArrowLeft, CheckCircle2, Info, Printer } from "lucide-react";
+import { formatMoney, getFundById, isValidCurrency, type CurrencyCode } from "@/lib/funds";
 
 type ReceiptData = {
   status: string;
   amountTotal: number;
-  currency: string;
+  currency: CurrencyCode;
   fundName: string;
   frequency: "one-time" | "monthly";
   donorName?: string;
@@ -32,12 +32,16 @@ function ThankYouContent() {
       const fund = getFundById(params.get("fund") || "");
       const amount = Number(params.get("amount")) || 0;
       const frequency = params.get("frequency") === "monthly" ? "monthly" : "one-time";
+      const rawCur = (params.get("currency") || "USD").toUpperCase();
+      const currency: CurrencyCode = isValidCurrency(rawCur) ? rawCur : "USD";
       setReceipt({
         status: "paid (preview)",
         amountTotal: Math.max(0, amount),
-        currency: "USD",
+        currency,
         fundName: fund?.name || "Tithes & General Ministry",
         frequency,
+        donorName: (params.get("name") || "").slice(0, 100),
+        note: (params.get("note") || "").slice(0, 240),
         testMode: true,
         isDemoPreview: true,
       });
@@ -55,7 +59,12 @@ function ThankYouContent() {
       .then(async (res) => {
         const data = (await res.json()) as ReceiptData & { error?: string };
         if (!res.ok) throw new Error(data.error || "Unable to verify receipt.");
-        setReceipt(data);
+        setReceipt({
+          ...data,
+          currency: isValidCurrency(String(data.currency).toUpperCase())
+            ? (String(data.currency).toUpperCase() as CurrencyCode)
+            : "USD",
+        });
       })
       .catch((err: Error) => {
         setError(err.message || "Unable to load receipt details.");
@@ -66,7 +75,7 @@ function ThankYouContent() {
   return (
     <main className="receipt-page">
       <div className="receipt-card">
-        <Link href="/" className="receipt-back">
+        <Link href="/" className="receipt-back no-print">
           <ArrowLeft size={16} /> Back to GraceBridge Giving
         </Link>
 
@@ -77,7 +86,7 @@ function ThankYouContent() {
             <Info size={38} className="receipt-icon muted" />
             <h1>Gift Status Unavailable</h1>
             <p className="receipt-lead">{error}</p>
-            <Link href="/#give" className="btn-submit receipt-cta">
+            <Link href="/#give" className="btn-submit receipt-cta no-print">
               Return to Giving Form
             </Link>
           </>
@@ -99,7 +108,7 @@ function ThankYouContent() {
                 <div>
                   <dt>Amount</dt>
                   <dd>
-                    {formatUsd(receipt.amountTotal)} {receipt.currency}
+                    {formatMoney(receipt.amountTotal, receipt.currency)} {receipt.currency}
                   </dd>
                 </div>
                 <div>
@@ -129,9 +138,18 @@ function ThankYouContent() {
                 </p>
               )}
 
-              <Link href="/" className="btn-submit receipt-cta">
-                Return Home
-              </Link>
+              <div className="receipt-actions no-print">
+                <button
+                  type="button"
+                  className="btn-outline"
+                  onClick={() => window.print()}
+                >
+                  <Printer size={16} /> Print Receipt
+                </button>
+                <Link href="/" className="btn-submit receipt-cta">
+                  Return Home
+                </Link>
+              </div>
             </>
           )
         )}
