@@ -17,7 +17,7 @@ const dmSans = DM_Sans({
 });
 
 const siteUrl = (
-  process.env.NEXT_PUBLIC_SITE_URL || "https://v0-donation-site.vercel.app"
+  process.env.NEXT_PUBLIC_SITE_URL || "https://v0-donation-site-dun.vercel.app"
 ).replace(/\/$/, "");
 
 export const metadata: Metadata = {
