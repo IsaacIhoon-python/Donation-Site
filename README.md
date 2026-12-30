@@ -1,8 +1,10 @@
-# GraceBridge Giving *(Private Draft — Not Yet Published)*
+# GraceBridge Giving
 
 A church and community stewardship donation portal built with **Next.js 16**, **React 19**, **TypeScript**, and **Stripe Checkout** (test mode).
 
-> **Status:** Held back as a private repository with Vercel deployments paused until you are ready to launch. No real funds are charged.
+**Live Demo:** https://v0-donation-site-dun.vercel.app
+
+> **Portfolio Demo Notice:** GraceBridge Giving uses Stripe test mode — no real funds are charged.
 
 ## Features
 
